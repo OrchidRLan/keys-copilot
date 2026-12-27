@@ -188,6 +188,8 @@ def test_live_needs_a_port_and_remembers_channel(desktop):
     assert app.problem and not app.path.exists()
     midi.outputs.append("Virtual 2")
     app.scan(True)
+    assert not app.port.get()
+    app.port.set("Virtual 2")
     app.channel.set("4")
     app.save()
     assert Setup.load(app.path).channel == 4

@@ -18,7 +18,8 @@ SYNTH = "Windows instruments"
 LOCAL = "Keyboard speakers / monitor only"
 LIVE = "Ableton Live"
 EXTERNAL = "MIDI output / sound module"
-SOURCES = (SYNTH, LOCAL, LIVE, EXTERNAL)
+ROLAND = "Roland GO:KEYS 3 / 5"
+SOURCES = (SYNTH, ROLAND, LIVE, LOCAL, EXTERNAL)
 # General MIDI program order, zero-based on the wire. Labels are for the
 # Windows GS synth only. A hardware module may use a different patch map.
 _GM = {
@@ -87,6 +88,9 @@ class Setup:
     channel: int = 1
     program: int | None = None
     auto_input: bool = True
+    bank_msb: int | None = None
+    bank_lsb: int | None = None
+    sound_name: str = ""
 
     def __post_init__(self):
         if type(self.auto_input) is not bool or not isinstance(self.layout, Layout):
@@ -99,6 +103,17 @@ class Setup:
             raise ValueError("Choose an input")
         if self.sound not in SOURCES:
             raise ValueError("Choose a sound source")
+        if not isinstance(self.sound_name, str) or len(self.sound_name) > 512:
+            raise ValueError("Invalid sound name")
+        if self.sound == ROLAND:
+            if (
+                self.channel != 4
+                or None in (self.bank_msb, self.bank_lsb, self.program)
+                or not self.sound_name
+            ):
+                raise ValueError("Choose a GO:KEYS tone in Browse sounds.")
+        elif self.bank_msb is not None or self.bank_lsb is not None:
+            raise ValueError("Use a GO:KEYS tone for bank selection.")
         if self.sound == SYNTH and (
             self.program not in PATCHES.values() or not synth_port([self.output or ""])
         ):
@@ -119,8 +134,15 @@ class Setup:
     def route(self):
         if self.sound == LOCAL:
             return None
-        kind = {SYNTH: "software", LIVE: "live", EXTERNAL: "hardware"}[self.sound]
-        return Route(kind, self.output, self.channel, self.program)
+        kind = {
+            SYNTH: "software",
+            LIVE: "live",
+            EXTERNAL: "hardware",
+            ROLAND: "hardware",
+        }[self.sound]
+        return Route(
+            kind, self.output, self.channel, self.program, self.bank_msb, self.bank_lsb
+        )
 
     def save(self, path):
         record = asdict(self)

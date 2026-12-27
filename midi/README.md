@@ -4,20 +4,47 @@ Map physical piano keys to a screen or XR overlay. Route the same performance to
 
 ## Windows portable app
 
-1. [Download the Windows x64 ZIP](https://github.com/OrchidRLan/keys-copilot/releases/download/midi-v0.2.0/Keys-Copilot-MIDI-0.2.0-Windows-x64.zip). Extract the entire folder to a writable location and open **Keys Copilot MIDI.exe**. Python is bundled.
+1. [Download the Windows x64 ZIP](https://github.com/OrchidRLan/keys-copilot/releases/download/midi-v0.3.0/Keys-Copilot-MIDI-0.3.0-Windows-x64.zip). Extract the entire folder to a writable location and open **Keys Copilot MIDI.exe**. Python is bundled.
 2. Connect a MIDI keyboard. One input is selected automatically. With several ports, choose the one carrying notes. **Learn range** uses the lowest and highest keys you play to fit the display.
-3. Choose a sound source and click **Save & play**. Play a key or click the on-screen piano to check the mapping. Press **Esc** to stop notes.
+3. Click **Browse sounds** and search for `flute`. Select a row and click **Preview** or double-click the row. **Use sound** saves the selected instrument and route. For manual routing, use **Save & play** in the main window. Press **Esc** to stop notes.
+
+## Browse sounds
+
+Filter by source or search across names, families, track names, plug-ins and Roland codes. The app lists installed sounds separately from hardware catalogs and saved files. A listed sound needs the matching source for playback.
 
 | Sound source | What to set up |
 | --- | --- |
 | Windows instruments | On the Microsoft GS synth, browse 128 General MIDI programs in 16 families. Quick picks shows 8 of these programs. |
+| Roland GO:KEYS 3 / 5 | Choose the USB MIDI output for your keyboard. Confirm the model if Windows shows a generic name. |
 | Keyboard speakers / monitor only | Use the keyboard's built-in sounds. The app sends no MIDI back. Controllers without speakers or sounds need another source to be heard. |
 | Ableton Live | Supply a virtual MIDI port. Enable Track for its input in Live, select the matching port and channel on an instrument track, then set Monitor to In. |
 | MIDI output / sound module | Select a port and channel. Keep the existing patch or select a program from 0 to 127. |
 
 **What gets scanned?** The header counts [Windows MIDI input and output ports](https://learn.microsoft.com/en-us/windows/win32/multimedia/querying-midi-devices) at launch and about every 1.8 seconds. There is no in-app port limit. A keyboard can expose multiple ports, and software can add virtual ones. Pick the performance port if your keyboard also exposes a DAW control port. One input and at most one output are active at a time.
 
-**How many sounds?** The four choices above are routing modes. The [Windows synth](https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/midi) uses the [General MIDI program map](https://www.cs.cmu.edu/~music/cmp/archives/cmsip/readings/GMSpecs_Patches.htm). An external device decides what each program number selects. Live needs [a configured virtual bus](https://help.ableton.com/hc/en-us/articles/209774225-Setting-up-a-virtual-MIDI-bus) and an instrument. Port discovery cannot enumerate Live plug-ins or the keyboard's internal sound library.
+### Ableton Live 12
+
+1. In **Browse sounds → Live setup**, select your Live User Library folder. The app adds its own control surface under `Remote Scripts/KeysCopilotSounds`. An existing AbletonMCP or Keys bridge connection can scan in read-only mode without this step.
+2. Restart Live. In **Settings → Tempo & MIDI** (or **Link, Tempo & MIDI**), select **KeysCopilotSounds** in an empty **Control Surface** slot. Keep both Input and Output at **None**. [Ableton setup guide](https://help.ableton.com/hc/en-us/articles/209072009-Installing-third-party-remote-scripts)
+3. Click **Refresh**. Future launches scan automatically. Search while results arrive. Refresh after changing Sets. **Open .als** reads saved instrument names locally, even with Live closed. Offline rows are for reference only.
+
+| In the list | What happens |
+| --- | --- |
+| Live Set | **Show track** locates the existing track. For **Preview** and **Save route**, match the track's [virtual MIDI bus](https://help.ableton.com/hc/en-us/articles/209774225-Setting-up-a-virtual-MIDI-bus) and channel. Preview sends a single note to that route. Other tracks listening to the same route may also sound. |
+| Sounds, Instruments and Plugins | **Preview** requests Live's own browser audio when available. **Add track** asks before loading the selected item onto a new MIDI track. Save your Set in Live to keep it. |
+| Plug-in presets | Only names [exposed by loaded plug-ins](https://docs.cycling74.com/apiref/lom/plugindevice/) are available. A unique matching instrument is required to load a preset on a new track. Some plug-ins manage presets internally. |
+
+Live can list the same instrument in multiple folders. The Plugins list can include effects. Scans cover top-level MIDI instruments, browser items and exposed presets, with time and size limits. **Partial scan** means the list is incomplete. Try Refresh after Live finishes indexing. Scanning never loads a plug-in or changes your tracks.
+
+The optional script uses local port 9878 and a per-install pairing file. Keep `pairing.key` private. To remove it, set its Control Surface slot to None, close Live and remove only the KeysCopilotSounds folder. The last User Library path is in `%LOCALAPPDATA%/KeysCopilotMIDI/user-library.txt`.
+
+### Roland GO:KEYS 3 and 5
+
+The first browser visit or detected Roland output retrieves the [official tone list](https://static.roland.com/assets/media/pdf/GOKEYS_ToneList_multi01_W.pdf). The app verifies the document and caches the names and program numbers in `go-keys-tones.local.json` beside the EXE. Six starter entries are available before download. The factory catalog contains 1,154 names. Six entries share conflicting addresses and are disabled. The app cannot read custom sounds from the keyboard.
+
+**Preview** changes the hardware tone, plays a short C4 and restores the app's previous route. A tone set manually on the keyboard may remain changed. **Use sound** saves the bank and program. GO:KEYS [receives on channel 4](https://support.roland.com/hc/en-us/articles/23556989696411-GO-KEYS-5-GO-KEYS-3-Can-I-use-the-keyboard-as-a-MIDI-sound-module-with-a-DAW). Use one sound at a time and turn off Local Control if you hear doubled notes. The audio comes from the keyboard.
+
+### Settings and development
 
 The next launch reads `Keys Copilot.local.json` beside the EXE and waits for disconnected devices. Close the app and remove that file to reset. Keep it private when sharing the folder. MIDI drivers, virtual ports, Live and XR software are separate. Compatibility depends on the MIDI ports exposed by Windows.
 

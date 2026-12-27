@@ -2,7 +2,7 @@
 
 import tkinter as tk
 from dataclasses import replace
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
 import mido
 
@@ -14,6 +14,7 @@ from .portable import (
     LOCAL,
     PATCHES,
     QUICK,
+    ROLAND,
     SIZES,
     SOURCES,
     SYNTH,
@@ -23,6 +24,7 @@ from .portable import (
     settings_path,
     synth_port,
 )
+from .sounds import Audition, go_port, with_input
 
 BG, INK, MUTED, BLUE, NAVY = "#f1f5fb", "#14243c", "#50627b", "#1453c5", "#14243c"
 AUTO = "Auto-detect keyboard"
@@ -36,6 +38,10 @@ class Desktop:
         self.root, self.midi = root, midi
         self.path = path or settings_path()
         self.session = Session(midi)
+        self.audition = Audition(self.session)
+        self.chosen = None
+        self.confirmed_ports = set()
+        self.browser = None
         self.inputs, self.outputs = [], []
         self.saved = None
         self.dirty = False
@@ -84,6 +90,23 @@ class Desktop:
         self.init_fields()
         self.scan()
         self.tick()
+        if midi is mido:
+            self.start_browser()
+
+    def start_browser(self):
+        from .browser import Browser
+
+        self.browser = Browser(self)
+
+    def browse(self):
+        if self.browser is None:
+            self.start_browser()
+        self.browser.open()
+
+    def rescan(self):
+        self.scan(True)
+        if self.browser:
+            self.browser.refresh()
 
     def font(self, size, bold=False):
         return ("Segoe UI", -self.px(size), "bold" if bold else "normal")
@@ -137,7 +160,8 @@ class Desktop:
         header.pack(fill="x")
         self.text(header, "Keys Copilot", 26, INK, True).pack(side="left")
         self.text(header, "  /  MIDI", 16, MUTED).pack(side="left", pady=(p(7), 0))
-        self.button(header, "Rescan", lambda: self.scan(True)).pack(side="right")
+        self.button(header, "Browse sounds", self.browse, True).pack(side="right")
+        self.button(header, "Rescan", self.rescan).pack(side="right", padx=p(8))
         self.status = self.text(header, "Scanning…", 14, BLUE, True)
         self.status.pack(side="right", padx=p(14))
         self.counts = self.text(header, "", 13, MUTED)
@@ -178,6 +202,7 @@ class Desktop:
         self.patch_frame, self.patch = self.field(
             row, "Instrument", [], self.change, 15
         )
+        self.tone_btn = self.button(row, "Choose tone", self.browse)
         self.help = self.text(setup, "", 14, MUTED)
         self.help.configure(wraplength=p(722))
         self.help.pack(fill="x", pady=(p(4), p(10)))
@@ -211,6 +236,7 @@ class Desktop:
 
     def init_fields(self):
         saved = self.saved or Setup()
+        self.chosen = saved if saved.sound in (ROLAND, LIVE) else None
         self.layout = saved.layout
         self.device.set(saved.device or (AUTO if saved.auto_input else SCREEN))
         self.sound.set(saved.sound)
@@ -263,9 +289,13 @@ class Desktop:
 
     def change_source(self, event):
         self.change()
+        self.chosen = None
         self.family.set(QUICK)
         self.port.set("")
         self.channel.set("1")
+        if self.sound.get() == ROLAND:
+            self.port.set(go_port(self.outputs) or "")
+            self.channel.set("4")
         self.patch.set("Acoustic piano" if self.sound.get() == SYNTH else CURRENT)
         self.details()
 
@@ -284,17 +314,28 @@ class Desktop:
             self.channel_frame,
             self.family_frame,
             self.patch_frame,
+            self.tone_btn,
         ]:
             f.pack_forget()
         if sound == SYNTH:
             self.family_frame.pack(side="left", anchor="nw")
-        if sound in (LIVE, EXTERNAL):
+        if sound in (LIVE, EXTERNAL, ROLAND):
             ports = [x for x in self.outputs if x != synth_port(self.outputs)]
             self.port.configure(values=ports)
-            if not self.port.get() and len(ports) == 1:
+            if sound == ROLAND and not self.port.get():
+                self.port.set(go_port(ports) or "")
+            if sound == EXTERNAL and not self.port.get() and len(ports) == 1:
                 self.port.set(ports[0])
             self.port_frame.pack(side="left", anchor="nw", fill="x", expand=True)
-            self.channel_frame.pack(side="left", anchor="nw", padx=(p(10), 0))
+            if sound == ROLAND:
+                self.tone_btn.configure(
+                    text=self.chosen.sound_name[:20] if self.chosen else "Choose tone"
+                )
+                self.tone_btn.pack(
+                    side="left", anchor="nw", padx=(p(10), 0), pady=(p(20), 0)
+                )
+            else:
+                self.channel_frame.pack(side="left", anchor="nw", padx=(p(10), 0))
         if sound in (SYNTH, EXTERNAL):
             self.patch.configure(
                 values=FAMILIES[self.family.get()]
@@ -312,8 +353,13 @@ class Desktop:
             SYNTH: "Windows synth  ·  128 General MIDI programs in 16 families. Quick picks contains 8 favorites.",
             LOCAL: "Use the keyboard’s own sound. This app shows notes without sending MIDI back.",
             LIVE: "Pick a virtual MIDI port. In Live, set MIDI From to that port and channel, then set Monitor to In.",
+            ROLAND: "GO:KEYS receives on channel 4. Choose its USB output. Turn Local Control off if notes double.",
             EXTERNAL: "Choose a synth or module. Keep its current patch or pick a MIDI program from 0 to 127.",
         }[sound]
+        if sound == LIVE and self.chosen and self.chosen.sound_name:
+            hint = f"Live  ·  {self.chosen.sound_name[:44]}  ·  Check the track input and Monitor In."
+        if sound == ROLAND and not self.port["values"]:
+            hint = "Connect a GO:KEYS 3 or 5 by USB. Browse sounds to explore its factory tones."
         if sound in (LIVE, EXTERNAL) and not self.port["values"]:
             hint = "No external output found. Connect a MIDI sound module or create a virtual MIDI port for Live."
         if sound == SYNTH and not synth_port(self.outputs):
@@ -344,7 +390,10 @@ class Desktop:
                 )
                 self.device.configure(values=[AUTO, *self.inputs, SCREEN])
                 self.details()
-            self.refresh(manual)
+                if self.browser:
+                    self.browser.ports_changed()
+            if not self.audition.playing:
+                self.refresh(manual)
         except ERRORS as exc:
             self.problem = f"Check your MIDI device and rescan. {exc}"
             self.message()
@@ -406,14 +455,25 @@ class Desktop:
         self.learn_btn.configure(state="normal" if self.session.input else "disabled")
         self.message()
 
-    def read_setup(self):
+    def keyboard(self):
         current = self.device.get()
         if current == AUTO and len(self.inputs) > 1:
             raise ValueError("Choose one keyboard from the list.")
         device = None if current in (SCREEN, AUTO) else current
         if device and not resolve(device, self.inputs):
             raise ValueError("Reconnect this keyboard or select another input.")
+        return Setup(device, self.layout, auto_input=current != SCREEN)
+
+    def read_setup(self):
+        keyboard = self.keyboard()
         sound = self.sound.get()
+        if sound == ROLAND:
+            if not self.chosen or self.chosen.sound != ROLAND:
+                raise ValueError("Choose a GO:KEYS tone in Browse sounds.")
+            return with_input(
+                replace(self.chosen, output=resolve(self.port.get(), self.outputs)),
+                keyboard,
+            )
         output, program, channel = None, None, 1
         if sound == SYNTH:
             output = synth_port(self.outputs)
@@ -426,26 +486,72 @@ class Desktop:
             if sound == EXTERNAL and self.patch.get() != CURRENT:
                 program = int(self.patch.get())
         return Setup(
-            device,
+            keyboard.device,
             self.layout,
             sound,
             output,
             channel,
             program,
-            auto_input=current != SCREEN,
+            auto_input=keyboard.auto_input,
+            sound_name=self.chosen.sound_name
+            if sound == LIVE
+            and self.chosen
+            and self.port.get() == self.chosen.output
+            and channel == self.chosen.channel
+            else "",
         )
 
-    def save(self):
+    def commit(self, cfg):
+        before = self.session.active
         try:
-            cfg = self.read_setup()
             self.session.apply(cfg, self.inputs, self.outputs, True)
             if self.session.issue:
                 raise ValueError(self.session.issue)
             cfg.save(self.path)
-            self.saved = cfg
-            self.dirty = False
-            self.problem = ""
-            self.learn_btn.configure(text="Learn range")
+        except ERRORS:
+            if before:
+                self.session.apply(before[0], self.inputs, self.outputs, True)
+            else:
+                self.session.close()
+            raise
+        self.saved = cfg
+        self.dirty = False
+        self.problem = ""
+        self.learn_btn.configure(text="Learn range")
+
+    def choose(self, selection):
+        self.commit(with_input(selection, self.keyboard()))
+        self.init_fields()
+        self.details()
+        self.refresh()
+
+    def confirm_output(self, config, parent):
+        if (
+            config.sound != ROLAND
+            or go_port([config.output])
+            or config.output in self.confirmed_ports
+        ):
+            return True
+        if (
+            self.saved
+            and self.saved.sound == ROLAND
+            and resolve(self.saved.output, [config.output])
+        ):
+            return True
+        if not messagebox.askyesno(
+            "Confirm Roland model",
+            f"Is {config.output} your GO:KEYS 3 or 5? Preview and playback change the keyboard’s tone on channel 4.",
+            parent=parent,
+        ):
+            return False
+        self.confirmed_ports.add(config.output)
+        return True
+
+    def save(self):
+        try:
+            config = self.read_setup()
+            if self.confirm_output(config, self.root):
+                self.commit(config)
         except ERRORS as exc:
             self.problem = str(exc)
         self.message()
@@ -606,6 +712,8 @@ class Desktop:
 
     def exit(self):
         try:
+            if self.browser:
+                self.browser.shutdown()
             self.session.close()
         finally:
             self.root.destroy()

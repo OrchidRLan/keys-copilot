@@ -71,7 +71,15 @@ def freeze(dest, name, script, gui):
         "pytest",
     ]
     if gui:
-        args += ["--windowed", "--exclude-module", "mcp", "--icon", str(app_icon(dest))]
+        args += [
+            "--windowed",
+            "--exclude-module",
+            "mcp",
+            "--icon",
+            str(app_icon(dest)),
+            "--add-data",
+            str(HERE / "KeysCopilotSounds/__init__.py") + ";windows/KeysCopilotSounds",
+        ]
     else:
         args += [
             "--console",
@@ -121,7 +129,9 @@ def package(dest):
     with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=7) as z:
         for file in sorted(app.rglob("*")):
             if file.is_file():
-                if file.name.endswith((".local.json", ".log", ".env")):
+                if file.name.endswith(
+                    (".local.json", ".log", ".env", ".key", ".als", ".pdf")
+                ):
                     raise ValueError("Local settings must not be distributed")
                 z.write(file, file.relative_to(dest))
     sha = hashlib.sha256(archive.read_bytes()).hexdigest()

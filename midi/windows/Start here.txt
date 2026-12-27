@@ -3,15 +3,26 @@ KEYS COPILOT MIDI    /    Windows x64
 1. Extract the entire ZIP to a writable folder. Keep the files together.
 2. Double-click Keys Copilot MIDI.exe. Connect your keyboard by USB or a MIDI interface.
    With multiple ports, select the one that carries performance notes.
-3. Choose your sound source and click Save & play. Try a key on the screen or the keyboard.
+3. Click Browse sounds. Search for flute, select a row and press Preview.
+   Use sound saves the selection. For manual routing, use Save & play.
 
 Windows instruments        Uses the Microsoft GS synth when available. Pick one of 8
                            favorites or browse 128 General MIDI programs in 16 families.
 Keyboard speakers          Uses local sound on your keyboard. The app only displays notes.
+Roland GO:KEYS 3 / 5       Select the keyboard's USB output. Preview changes its hardware
+                           tone on channel 4. The app downloads the factory catalog from
+                           Roland once and caches it for offline search.
 Ableton Live               Choose a virtual MIDI output and channel. In Live, enable Track
                            for that input and set the instrument track to that port,
                            channel and Monitor In. Live and virtual ports are separate.
 MIDI output / sound module Select an output, channel and optional program (0-127).
+
+For Live 12, open Browse sounds > Live setup and choose your Ableton User Library.
+Restart Live. In Settings > Tempo & MIDI select KeysCopilotSounds in an empty Control
+Surface slot with Input and Output set to None. Click Refresh in Browse sounds.
+Existing AbletonMCP installations can scan read-only. Open .als lists saved names only.
+Live Browser previews depend on the preset. Add track asks before loading a new track.
+See Tools/README.md for routing, first-time setup and supported features.
 
 The header counts ports, including virtual ones. A single keyboard may have several.
 One input and up to one output can be active at a time.
