@@ -2,7 +2,28 @@
 
 Map physical piano keys to a screen or XR overlay. Route the same performance to a named Ableton Live track, a software instrument or a hardware sound module. The local monitor and optional Model Context Protocol (MCP) server share one MIDI input.
 
-## Try the monitor
+## Windows portable app
+
+1. [Download the Windows x64 ZIP](https://github.com/OrchidRLan/keys-copilot/releases/download/midi-v0.2.0/Keys-Copilot-MIDI-0.2.0-Windows-x64.zip). Extract the entire folder to a writable location and open **Keys Copilot MIDI.exe**. Python is bundled.
+2. Connect a MIDI keyboard. One input is selected automatically. With several ports, choose the one carrying notes. **Learn range** uses the lowest and highest keys you play to fit the display.
+3. Choose a sound source and click **Save & play**. Play a key or click the on-screen piano to check the mapping. Press **Esc** to stop notes.
+
+| Sound source | What to set up |
+| --- | --- |
+| Windows instruments | On the Microsoft GS synth, browse 128 General MIDI programs in 16 families. Quick picks shows 8 of these programs. |
+| Keyboard speakers / monitor only | Use the keyboard's built-in sounds. The app sends no MIDI back. Controllers without speakers or sounds need another source to be heard. |
+| Ableton Live | Supply a virtual MIDI port. Enable Track for its input in Live, select the matching port and channel on an instrument track, then set Monitor to In. |
+| MIDI output / sound module | Select a port and channel. Keep the existing patch or select a program from 0 to 127. |
+
+**What gets scanned?** The header counts [Windows MIDI input and output ports](https://learn.microsoft.com/en-us/windows/win32/multimedia/querying-midi-devices) at launch and about every 1.8 seconds. There is no in-app port limit. A keyboard can expose multiple ports, and software can add virtual ones. Pick the performance port if your keyboard also exposes a DAW control port. One input and at most one output are active at a time.
+
+**How many sounds?** The four choices above are routing modes. The [Windows synth](https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/midi) uses the [General MIDI program map](https://www.cs.cmu.edu/~music/cmp/archives/cmsip/readings/GMSpecs_Patches.htm). An external device decides what each program number selects. Live needs [a configured virtual bus](https://help.ableton.com/hc/en-us/articles/209774225-Setting-up-a-virtual-MIDI-bus) and an instrument. Port discovery cannot enumerate Live plug-ins or the keyboard's internal sound library.
+
+The next launch reads `Keys Copilot.local.json` beside the EXE and waits for disconnected devices. Close the app and remove that file to reset. Keep it private when sharing the folder. MIDI drivers, virtual ports, Live and XR software are separate. Compatibility depends on the MIDI ports exposed by Windows.
+
+**Developers** can use `Tools\keys-midi.exe` in place of `keys-midi` below. Close the app before reusing an exclusive port. The CLI uses its own profiles. To rebuild on Windows x64, use a fresh Python 3.13 environment with Tk, install `python -m pip install ".[mcp]" pyinstaller==6.22.3` and run `python windows/build.py` from this directory. The ZIP and SHA-256 file appear in `dist/`.
+
+## Try the monitor from source
 
 Use Python 3.11+ in a virtual environment. Python 3.12 is a good starting point if your platform lacks a prebuilt RtMidi wheel. Run from this directory.
 

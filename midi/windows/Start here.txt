@@ -1,0 +1,27 @@
+KEYS COPILOT MIDI    /    Windows x64
+
+1. Extract the entire ZIP to a writable folder. Keep the files together.
+2. Double-click Keys Copilot MIDI.exe. Connect your keyboard by USB or a MIDI interface.
+   With multiple ports, select the one that carries performance notes.
+3. Choose your sound source and click Save & play. Try a key on the screen or the keyboard.
+
+Windows instruments        Uses the Microsoft GS synth when available. Pick one of 8
+                           favorites or browse 128 General MIDI programs in 16 families.
+Keyboard speakers          Uses local sound on your keyboard. The app only displays notes.
+Ableton Live               Choose a virtual MIDI output and channel. In Live, enable Track
+                           for that input and set the instrument track to that port,
+                           channel and Monitor In. Live and virtual ports are separate.
+MIDI output / sound module Select an output, channel and optional program (0-127).
+
+The header counts ports, including virtual ones. A single keyboard may have several.
+One input and up to one output can be active at a time.
+If the range is wrong, choose Learn range. Play the lowest and highest keys, then save.
+Esc stops notes. If the input is busy, close other apps using that port and click Rescan.
+If the wrong device is selected, change it and save again.
+
+Next launch restores your setup. To reset it, close the app and remove only
+"Keys Copilot.local.json" beside the EXE. This file contains device names and preferences.
+Keep it private when sharing the folder. To move your setup, copy the whole folder.
+
+Optional command-line tools and MCP instructions are in Tools. Close the desktop app
+before opening the same MIDI device from another program.

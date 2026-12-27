@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "keys-copilot-midi"
-version = "0.1.0"
+version = "0.2.0"
 description = "Map piano keys to visual coordinates and route MIDI to named sound sources."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -16,6 +16,9 @@ mcp = ["mcp>=1.26,<2"]
 
 [project.scripts]
 keys-midi = "keys_midi.cli:main"
+
+[project.gui-scripts]
+keys-copilot = "keys_midi.desktop:main"
 
 [tool.setuptools]
 packages = ["keys_midi"]
